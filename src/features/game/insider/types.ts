@@ -4,13 +4,13 @@ export enum GameState {
     ADD_WORD = 'ADD_WORD',
     CHECK_ROLE = 'CHECK_ROLE',
     QA = 'QA',
-    VOTE = 'VOTE'
+    VOTE = 'VOTE',
 }
 
 export enum PlayerRole {
     MASTER = 'MASTER',
     INSIDER = 'INSIDER',
-    COMMON = 'COMMON'
+    COMMON = 'COMMON',
 }
 
 export interface Player {
@@ -49,5 +49,5 @@ export const INITIAL_LOBBY_STATE: LobbyState = {
     history: [],
     currentWord: null,
     tiedPlayersForVote: null,
-    votes: new Map()
+    votes: new Map(),
 };

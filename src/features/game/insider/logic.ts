@@ -29,17 +29,16 @@ export class InsiderGameManager {
     }
 
     public joinLobby(userId: string, userName: string): boolean {
-        
         if (this.state.currentState !== GameState.LOBBY) {
             return false;
         }
-        
+
         if (!this.state.players.has(userId)) {
             this.state.players.set(userId, {
                 id: userId,
                 name: userName,
                 score: 0,
-                hasCheckedRole: false
+                hasCheckedRole: false,
             });
         } else {
             return false;
@@ -63,7 +62,7 @@ export class InsiderGameManager {
         return true;
     }
 
-    public startGame(): { success: boolean, reason?: string, masterId?: string } {
+    public startGame(): { success: boolean; reason?: string; masterId?: string } {
         if (this.state.currentState !== GameState.LOBBY) {
             return { success: false, reason: 'Invalid state to start.' };
         }
@@ -82,7 +81,7 @@ export class InsiderGameManager {
         for (let i = 0; i < playerIds.length; i++) {
             const player = this.state.players.get(playerIds[i])!;
             player.hasCheckedRole = false;
-            
+
             if (i === 0) player.role = PlayerRole.MASTER;
             else if (i === 1) player.role = PlayerRole.INSIDER;
             else player.role = PlayerRole.COMMON;
@@ -96,7 +95,7 @@ export class InsiderGameManager {
 
     public addWord(word: string, userId: string): boolean {
         if (this.state.currentState !== GameState.ADD_WORD) return false;
-        
+
         const player = this.state.players.get(userId);
         if (!player || player.role !== PlayerRole.MASTER) return false;
 
@@ -105,7 +104,12 @@ export class InsiderGameManager {
         return true;
     }
 
-    public checkRole(userId: string): { success: boolean, role?: PlayerRole, word?: string | null, allChecked?: boolean } {
+    public checkRole(userId: string): {
+        success: boolean;
+        role?: PlayerRole;
+        word?: string | null;
+        allChecked?: boolean;
+    } {
         if (this.state.currentState !== GameState.CHECK_ROLE) return { success: false };
 
         const player = this.state.players.get(userId);
@@ -113,7 +117,7 @@ export class InsiderGameManager {
 
         player.hasCheckedRole = true;
 
-        const allChecked = Array.from(this.state.players.values()).every(p => p.hasCheckedRole);
+        const allChecked = Array.from(this.state.players.values()).every((p) => p.hasCheckedRole);
 
         if (allChecked) {
             this.state.currentState = GameState.QA;
@@ -122,8 +126,9 @@ export class InsiderGameManager {
         return {
             success: true,
             role: player.role,
-            word: player.role === PlayerRole.MASTER || player.role === PlayerRole.COMMON ? this.state.currentWord : null,
-            allChecked
+            word:
+                player.role === PlayerRole.MASTER || player.role === PlayerRole.COMMON ? this.state.currentWord : null,
+            allChecked,
         };
     }
 
@@ -145,11 +150,23 @@ export class InsiderGameManager {
         return true;
     }
 
-    public vote(voterId: string, targetId: string): { success: boolean, finished: boolean, reason?: string, tie?: boolean, winner?: string, tiedPlayers?: string[] } {
-        if (this.state.currentState !== GameState.VOTE) return { success: false, finished: false, reason: 'Not voting phase.' };
+    public vote(
+        voterId: string,
+        targetId: string,
+    ): {
+        success: boolean;
+        finished: boolean;
+        reason?: string;
+        tie?: boolean;
+        winner?: string;
+        tiedPlayers?: string[];
+    } {
+        if (this.state.currentState !== GameState.VOTE)
+            return { success: false, finished: false, reason: 'Not voting phase.' };
 
         const voter = this.state.players.get(voterId);
-        if (!voter || voter.role === PlayerRole.MASTER) return { success: false, finished: false, reason: 'Master cannot vote.' };
+        if (!voter || voter.role === PlayerRole.MASTER)
+            return { success: false, finished: false, reason: 'Master cannot vote.' };
 
         if (!this.state.players.has(targetId) || this.state.players.get(targetId)?.role === PlayerRole.MASTER) {
             return { success: false, finished: false, reason: 'Invalid target. Cannot vote for Master.' };
@@ -171,7 +188,13 @@ export class InsiderGameManager {
         return { success: true, finished: false };
     }
 
-    private resolveVotes(): { success: boolean, finished: boolean, tie?: boolean, winner?: string, tiedPlayers?: string[] } {
+    private resolveVotes(): {
+        success: boolean;
+        finished: boolean;
+        tie?: boolean;
+        winner?: string;
+        tiedPlayers?: string[];
+    } {
         const voteCounts: Record<string, number> = {};
         for (const targetId of this.state.votes.values()) {
             voteCounts[targetId] = (voteCounts[targetId] || 0) + 1;
@@ -226,17 +249,17 @@ export class InsiderGameManager {
     }
 
     private saveGameToHistory(isCorrect: boolean, winner: 'MASTER_AND_COMMON' | 'INSIDER' | 'NONE') {
-        const playerEntries = Array.from(this.state.players.values()).map(p => ({
+        const playerEntries = Array.from(this.state.players.values()).map((p) => ({
             id: p.id,
             name: p.name,
-            role: p.role!
+            role: p.role!,
         }));
 
         this.state.history.push({
             word: this.state.currentWord,
             isCorrect,
             winner,
-            players: playerEntries
+            players: playerEntries,
         });
     }
 

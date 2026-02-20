@@ -7,7 +7,7 @@ describe('InsiderGameManager', () => {
 
     beforeEach(() => {
         game = InsiderGameManager.getInstance();
-        
+
         // Force reset the state between tests
         if (game) {
             (game as any).state = {
@@ -17,7 +17,7 @@ describe('InsiderGameManager', () => {
                 history: [],
                 currentWord: null,
                 tiedPlayersForVote: null,
-                votes: new Map()
+                votes: new Map(),
             };
         }
     });
@@ -55,7 +55,7 @@ describe('InsiderGameManager', () => {
         game.createLobby('host');
         game.joinLobby('host', 'HostName');
         game.joinLobby('p2', 'P2');
-        
+
         const res = game.startGame();
         expect(res.success).toBe(false);
         expect(res.reason).toContain('5 players');
@@ -75,22 +75,22 @@ describe('InsiderGameManager', () => {
 
         const state = game.getState();
         expect(state.currentState).toBe(GameState.ADD_WORD);
-        
+
         // Count roles
-        const roles = Array.from(state.players.values()).map(p => p.role);
-        expect(roles.filter(r => r === PlayerRole.MASTER).length).toBe(1);
-        expect(roles.filter(r => r === PlayerRole.INSIDER).length).toBe(1);
-        expect(roles.filter(r => r === PlayerRole.COMMON).length).toBe(3);
+        const roles = Array.from(state.players.values()).map((p) => p.role);
+        expect(roles.filter((r) => r === PlayerRole.MASTER).length).toBe(1);
+        expect(roles.filter((r) => r === PlayerRole.INSIDER).length).toBe(1);
+        expect(roles.filter((r) => r === PlayerRole.COMMON).length).toBe(3);
     });
 
     it('should allow master to add word and transition to CHECK_ROLE', () => {
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const { masterId } = game.startGame();
 
         // Non-master fails
-        const nonMaster = Array.from(game.getState().players.values()).find(p => p.id !== masterId)!;
+        const nonMaster = Array.from(game.getState().players.values()).find((p) => p.id !== masterId)!;
         expect(game.addWord('Apple', nonMaster.id)).toBe(false);
 
         // Master succeeds
@@ -101,15 +101,15 @@ describe('InsiderGameManager', () => {
 
     it('should allow players to check roles and progress to QA phase', () => {
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const { masterId } = game.startGame();
         game.addWord('Apple', masterId!);
 
         const playerIds = Array.from(game.getState().players.keys());
-        
+
         // 4 players check role
-        for(let i=0; i<4; i++) {
+        for (let i = 0; i < 4; i++) {
             const res = game.checkRole(playerIds[i]);
             expect(res.success).toBe(true);
             expect(res.allChecked).toBe(false);
@@ -125,11 +125,11 @@ describe('InsiderGameManager', () => {
     it('should handle voting ties', () => {
         // Force state into voting phase directly for testing
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const state = game.getState();
         state.currentState = GameState.VOTE;
-        
+
         const players = Array.from(state.players.values());
         players[0].role = PlayerRole.MASTER;
         players[1].role = PlayerRole.INSIDER;
@@ -141,10 +141,10 @@ describe('InsiderGameManager', () => {
         game.vote(players[1].id, players[2].id);
         game.vote(players[2].id, players[3].id);
         game.vote(players[3].id, players[2].id);
-        
+
         // The final vote triggers the resolution
         const finalVote = game.vote(players[4].id, players[3].id);
-        
+
         expect(finalVote.tie).toBe(true);
         expect(state.tiedPlayersForVote).toContain(players[2].id);
         expect(state.tiedPlayersForVote).toContain(players[3].id);
@@ -180,11 +180,11 @@ describe('InsiderGameManager', () => {
 
     it('should reward insider if QA ends with incorrect guess', () => {
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const state = game.getState();
         state.currentState = GameState.QA;
-        
+
         const players = Array.from(state.players.values());
         players[0].role = PlayerRole.MASTER;
         players[1].role = PlayerRole.INSIDER;
@@ -195,7 +195,7 @@ describe('InsiderGameManager', () => {
 
         // Master ends QA (Fail)
         expect(game.endQA(false, players[0].id)).toBe(true);
-        
+
         expect(state.currentState).toBe(GameState.LOBBY);
         expect(state.history.length).toBe(1);
         expect(state.history[0].winner).toBe('NONE');
@@ -204,11 +204,11 @@ describe('InsiderGameManager', () => {
 
     it('should reject votes for the Master or votes from the Master', () => {
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const state = game.getState();
         state.currentState = GameState.VOTE;
-        
+
         const players = Array.from(state.players.values());
         players[0].role = PlayerRole.MASTER;
         players[1].role = PlayerRole.INSIDER;
@@ -227,11 +227,11 @@ describe('InsiderGameManager', () => {
 
     it('should enforce that tie-breaker votes can only target tied players', () => {
         game.createLobby('host');
-        for(let i=1; i<=5; i++) game.joinLobby(`p${i}`, `P${i}`);
-        
+        for (let i = 1; i <= 5; i++) game.joinLobby(`p${i}`, `P${i}`);
+
         const state = game.getState();
         state.currentState = GameState.VOTE;
-        
+
         const players = Array.from(state.players.values());
         players[0].role = PlayerRole.MASTER;
         players[1].role = PlayerRole.INSIDER;
